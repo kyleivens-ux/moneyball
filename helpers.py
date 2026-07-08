@@ -12,10 +12,11 @@
 #   scaler  = load("scaler.joblib")
 #   columns = json.load(open("feature_columns.json"))
 #   dollars = helpers.predict_salary(model, scaler, columns, stats_dict)
-import numpy as np
+import pandas as pd
 
 def predict_salary(model, scaler, feature_columns, stats):
     # stats: a dict mapping each feature_columns name to its value
-    row = np.array([[float(stats[c]) for c in feature_columns]])
-    log_salary = model.predict(scaler.transform(row))[0]
+    row = pd.DataFrame([[float(stats[c]) for c in feature_columns]], columns=feature_columns)
+    scaled = pd.DataFrame(scaler.transform(row), columns=feature_columns)
+    log_salary = model.predict(scaled)[0]
     return float(10 ** log_salary)

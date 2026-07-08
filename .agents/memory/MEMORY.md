@@ -1,0 +1,2 @@
+- [Python set iteration order for feature columns](python-set-feature-order.md) — never use a `set` to track ordered ML feature/column names; iteration order isn't guaranteed across runs and silently swaps inputs.
+- [Unpickling sklearn models built with a different version](sklearn-model-version-pinning.md) — pin scikit-learn to the exact training version when loading a joblib/pickle model, or unpickling can raise AttributeError or give silently wrong behavior.
