@@ -244,56 +244,217 @@ CUSTOM_CSS = """
 :root {
     --bi-navy: #0b3d91;
     --bi-red: #c8102e;
+    --glass-bg: rgba(18, 24, 54, 0.45);
+    --glass-bg-strong: rgba(18, 24, 54, 0.55);
+    --glass-border: rgba(255, 255, 255, 0.28);
 }
+
+/* Override Gradio's theme variables globally so every built-in component
+   (dropdowns, checkboxes, code boxes, etc.) picks up the glass palette
+   automatically instead of needing per-component overrides. */
 .gradio-container {
-    background: linear-gradient(180deg, #f4f8ff 0%, #ffffff 40%);
-    font-family: 'Inter', sans-serif;
+    --body-background-fill: transparent;
+    --background-fill-primary: rgba(18, 24, 54, 0.35);
+    --background-fill-secondary: rgba(18, 24, 54, 0.28);
+    --block-background-fill: rgba(18, 24, 54, 0.45);
+    --block-border-color: rgba(255, 255, 255, 0.28);
+    --panel-background-fill: rgba(18, 24, 54, 0.35);
+    --input-background-fill: rgba(18, 24, 54, 0.35);
+    --input-background-fill-focus: rgba(18, 24, 54, 0.5);
+    --input-border-color: rgba(255, 255, 255, 0.28);
+    --border-color-primary: rgba(255, 255, 255, 0.28);
+    --border-color-accent: rgba(255, 255, 255, 0.35);
+    --body-text-color: #f3f5fb;
+    --body-text-color-subdued: #cfd6ec;
+    --block-title-text-color: #f3f5fb;
+    --block-label-text-color: #f3f5fb;
+    --checkbox-background-color: rgba(18, 24, 54, 0.35);
+    --checkbox-border-color: rgba(255, 255, 255, 0.4);
+    --neutral-50: rgba(18, 24, 54, 0.35);
+    --neutral-100: rgba(18, 24, 54, 0.35);
+    --neutral-200: rgba(255, 255, 255, 0.28);
+    --block-label-background-fill: rgba(18, 24, 54, 0.55);
+    --block-label-border-color: rgba(255, 255, 255, 0.28);
+    --block-label-text-color: #f3f5fb;
+    --section-header-text-color: #f3f5fb;
+    --table-even-background-fill: rgba(18, 24, 54, 0.2);
+    --table-odd-background-fill: rgba(18, 24, 54, 0.3);
+    --table-border-color: rgba(255, 255, 255, 0.2);
 }
+
+/* Vibrant fixed backdrop so the frosted-glass panels have something to blur */
+body, .gradio-container {
+    background: radial-gradient(circle at 15% 15%, #6ea8ff 0%, transparent 45%),
+                radial-gradient(circle at 85% 10%, #ff7aa8 0%, transparent 40%),
+                radial-gradient(circle at 50% 90%, #7af0c8 0%, transparent 45%),
+                linear-gradient(135deg, #10193a 0%, #1c2b5e 45%, #3a2464 100%) !important;
+    background-attachment: fixed !important;
+    font-family: 'Inter', sans-serif;
+    color: #f3f5fb;
+}
+
+/* Make every Gradio panel/block a frosted glass pane */
+.gradio-container .block,
+.gradio-container .form,
+.gr-panel,
+.tabs,
+.tabitem {
+    background: var(--glass-bg) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid var(--glass-border) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 8px 32px rgba(10, 15, 40, 0.25);
+}
+
+.gradio-container label span,
+.gradio-container .label-wrap span,
+.gradio-container .prose,
+.gradio-container h1, .gradio-container h2, .gradio-container h3,
+.gradio-container p, .gradio-container span {
+    color: #f3f5fb !important;
+}
+
 #header-banner {
-    background: linear-gradient(120deg, #0b3d91 0%, #163f8f 60%, #c8102e 130%);
-    border-radius: 16px;
+    background: linear-gradient(120deg, rgba(11,61,145,0.55) 0%, rgba(22,63,143,0.45) 60%, rgba(200,16,46,0.5) 130%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
     padding: 28px 32px;
     color: white;
     margin-bottom: 18px;
-    box-shadow: 0 8px 24px rgba(11,61,145,0.25);
+    box-shadow: 0 8px 32px rgba(10, 15, 40, 0.35);
 }
 #header-banner h1 {
     margin: 0;
     font-size: 2rem;
     letter-spacing: 0.5px;
+    color: white !important;
 }
 #header-banner p {
     margin: 6px 0 0 0;
-    opacity: 0.9;
+    opacity: 0.92;
+    color: white !important;
 }
+
+/* Accordions as nested glass panes */
+.gradio-container .accordion {
+    background: rgba(18, 24, 54, 0.28) !important;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border) !important;
+    border-radius: 14px !important;
+}
+
+/* Inputs: translucent frosted fields, not opaque white boxes */
+.gradio-container input,
+.gradio-container textarea,
+.gradio-container select,
+.gr-box {
+    background: rgba(18, 24, 54, 0.35) !important;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--glass-border) !important;
+    border-radius: 10px !important;
+    color: #f3f5fb !important;
+}
+
+.gradio-container input::placeholder,
+.gradio-container textarea::placeholder {
+    color: rgba(243, 245, 251, 0.6) !important;
+}
+
+/* Sliders */
+input[type="range"]::-webkit-slider-thumb {
+    background: var(--bi-red) !important;
+    box-shadow: 0 0 0 4px rgba(255,255,255,0.25);
+}
+.gradio-container .noUi-connect, .gradio-container .range-slider {
+    background: rgba(255,255,255,0.4) !important;
+}
+
+/* Tabs */
+.tab-nav {
+    background: rgba(18, 24, 54, 0.32) !important;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-radius: 14px !important;
+    border: 1px solid var(--glass-border) !important;
+    padding: 4px !important;
+}
+.tab-nav button {
+    color: #f3f5fb !important;
+    border-radius: 10px !important;
+}
+.tab-nav button.selected {
+    background: rgba(255, 255, 255, 0.35) !important;
+    color: white !important;
+    font-weight: 700;
+}
+
 .result-card {
-    background: white;
-    border: 2px solid var(--bi-navy);
-    border-radius: 16px;
+    background: var(--glass-bg-strong);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
     padding: 22px 24px;
     text-align: center;
-    box-shadow: 0 6px 18px rgba(11,61,145,0.12);
+    box-shadow: 0 8px 32px rgba(10, 15, 40, 0.3);
 }
 .result-label {
-    color: var(--bi-navy);
+    color: #dfe7ff;
     font-weight: 600;
     letter-spacing: 0.5px;
     text-transform: uppercase;
     font-size: 0.85rem;
 }
 .result-value {
-    color: var(--bi-red);
+    color: #ff5c7d;
     font-size: 2.6rem;
     font-weight: 800;
     margin: 6px 0;
+    text-shadow: 0 2px 12px rgba(255, 92, 125, 0.4);
 }
 .result-range {
-    color: #555;
+    color: #eef1fb;
     font-size: 0.95rem;
 }
-.gr-button-primary {
-    background: var(--bi-navy) !important;
-    border: none !important;
+
+/* Buttons: glassy pill with a soft glow */
+.gr-button-primary, button.primary {
+    background: linear-gradient(120deg, rgba(11,61,145,0.75), rgba(200,16,46,0.75)) !important;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--glass-border) !important;
+    color: white !important;
+    box-shadow: 0 6px 20px rgba(11,61,145,0.35);
+}
+button.secondary {
+    background: rgba(255, 255, 255, 0.2) !important;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--glass-border) !important;
+    color: #f3f5fb !important;
+}
+
+/* Plot component header chip (e.g. "Confidence band") should match glass look */
+.gradio-container .label-wrap,
+.gradio-container .block > .label {
+    background: rgba(18, 24, 54, 0.5) !important;
+    color: #f3f5fb !important;
+}
+
+/* Dropdown option list should stay readable when it pops open */
+.gradio-container ul.options {
+    background: rgba(20, 26, 55, 0.85) !important;
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border) !important;
+}
+.gradio-container ul.options li {
+    color: #f3f5fb !important;
 }
 """
 
@@ -410,6 +571,6 @@ if __name__ == "__main__":
     demo.launch(
         server_name="0.0.0.0",
         server_port=port,
-        theme=gr.themes.Soft(primary_hue="blue"),
+        theme=gr.themes.Base(primary_hue="blue"),
         css=CUSTOM_CSS,
     )
