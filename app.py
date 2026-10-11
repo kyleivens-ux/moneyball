@@ -79,7 +79,7 @@ FEATURE_LABELS = {
 PLAYER_DATA["display_label"] = (
     PLAYER_DATA["playerID"] + " — " + PLAYER_DATA["year"].astype(str) + " season"
 )
-PLAYER_CHOICES = PLAYER_DATA.sort_values(["playerID", "year"])["display_label"].tolist()
+PLAYER_IDS = sorted(PLAYER_DATA["playerID"].unique().tolist())
 
 # A handful of recognizable / varied real examples to headline as quick-try cards.
 _FEATURED_IDS = ["rodrial01", "bondsba01", "griffke02", "abbotje01", "vizquom01"]
@@ -99,6 +99,23 @@ def _row_for_label(label):
     return row.iloc[0]
 
 
+def _seasons_for_player(player_id):
+    seasons = PLAYER_DATA.loc[PLAYER_DATA["playerID"] == player_id, "year"]
+    return sorted(seasons.astype(int).unique().tolist())
+
+
+def _row_for_player_season(player_id, year):
+    if player_id is None or year is None:
+        return None
+    row = PLAYER_DATA[
+        (PLAYER_DATA["playerID"] == player_id)
+        & (PLAYER_DATA["year"] == year)
+    ]
+    if row.empty:
+        return None
+    return row.iloc[0]
+
+
 def _stat_values_from_row(row):
     values = []
     for col in FEATURE_COLUMNS:
@@ -112,6 +129,24 @@ def _stat_values_from_row(row):
 def load_example(label):
     """Fill every input control from a real historical player-season."""
     row = _row_for_label(label)
+    if row is None:
+        return [gr.update() for _ in FEATURE_COLUMNS]
+    return _stat_values_from_row(row)
+
+
+def load_player_id(player_id):
+    """Update available seasons and load the player's most recent season."""
+    seasons = _seasons_for_player(player_id)
+    if not seasons:
+        return [gr.update(choices=[], value=None)] + [gr.update() for _ in FEATURE_COLUMNS]
+    year = seasons[-1]
+    row = _row_for_player_season(player_id, year)
+    return [gr.update(choices=seasons, value=year)] + _stat_values_from_row(row)
+
+
+def load_player_season(player_id, year):
+    """Fill every input control from the selected player-season."""
+    row = _row_for_player_season(player_id, year)
     if row is None:
         return [gr.update() for _ in FEATURE_COLUMNS]
     return _stat_values_from_row(row)
@@ -168,8 +203,8 @@ def _confidence_gauge(mid, low, high):
     return fig
 
 
-def compare_actual_vs_predicted(label):
-    row = _row_for_label(label)
+def compare_actual_vs_predicted(player_id, year):
+    row = _row_for_player_season(player_id, year)
     if row is None:
         return None, "Pick a player-season to compare."
 
@@ -203,6 +238,15 @@ def compare_actual_vs_predicted(label):
         f"Model prediction is {pct_diff:+.1f}% vs. the actual signed salary."
     )
     return fig, caption
+
+
+def update_compare_player(player_id):
+    seasons = _seasons_for_player(player_id)
+    year = seasons[-1] if seasons else None
+    return (
+        gr.update(choices=seasons, value=year),
+        *compare_actual_vs_predicted(player_id, year),
+    )
 
 
 def career_trend(player_id_query):
@@ -479,11 +523,18 @@ with gr.Blocks(title="Ball Insight") as demo:
             label="Quick-try example",
             value=FEATURED_EXAMPLES[0] if FEATURED_EXAMPLES else None,
         )
-        full_picker = gr.Dropdown(
-            choices=PLAYER_CHOICES,
-            label="Or search all player-seasons",
+        player_picker = gr.Dropdown(
+            choices=PLAYER_IDS,
+            label="Player ID",
             value=None,
             filterable=True,
+        )
+        season_picker = gr.Dropdown(
+            choices=[],
+            label="Season",
+            value=None,
+            filterable=False,
+            interactive=True,
         )
 
         stat_inputs = []
@@ -535,7 +586,16 @@ with gr.Blocks(title="Ball Insight") as demo:
             inputs=example_picker,
             outputs=stat_inputs,
         )
-        full_picker.change(fn=load_example, inputs=full_picker, outputs=stat_inputs)
+        player_picker.change(
+            fn=load_player_id,
+            inputs=player_picker,
+            outputs=[season_picker, *stat_inputs],
+        )
+        season_picker.change(
+            fn=load_player_season,
+            inputs=[player_picker, season_picker],
+            outputs=stat_inputs,
+        )
         predict_btn.click(fn=predict_salary_range, inputs=stat_inputs, outputs=[result_html, confidence_plot])
         demo.load(fn=lambda: load_example(FEATURED_EXAMPLES[0]) if FEATURED_EXAMPLES else None,
                    inputs=None, outputs=stat_inputs)
@@ -546,12 +606,38 @@ with gr.Blocks(title="Ball Insight") as demo:
             f"for that season. Across all {len(PLAYER_DATA):,} historical player-seasons, the model explains "
             f"about **{_R2*100:.0f}%** of salary variance (R²)."
         )
-        compare_picker = gr.Dropdown(choices=PLAYER_CHOICES, label="Choose a player-season", filterable=True,
-                                      value=PLAYER_CHOICES[0] if PLAYER_CHOICES else None)
+        initial_compare_player = PLAYER_IDS[0] if PLAYER_IDS else None
+        initial_compare_seasons = _seasons_for_player(initial_compare_player)
+        compare_picker = gr.Dropdown(
+            choices=PLAYER_IDS,
+            label="Player ID",
+            filterable=True,
+            value=initial_compare_player,
+        )
+        compare_season_picker = gr.Dropdown(
+            choices=initial_compare_seasons,
+            label="Season",
+            filterable=False,
+            value=initial_compare_seasons[-1] if initial_compare_seasons else None,
+            interactive=True,
+        )
         compare_plot = gr.Plot()
         compare_caption = gr.Markdown()
-        compare_picker.change(fn=compare_actual_vs_predicted, inputs=compare_picker, outputs=[compare_plot, compare_caption])
-        demo.load(fn=compare_actual_vs_predicted, inputs=compare_picker, outputs=[compare_plot, compare_caption])
+        compare_picker.change(
+            fn=update_compare_player,
+            inputs=compare_picker,
+            outputs=[compare_season_picker, compare_plot, compare_caption],
+        )
+        compare_season_picker.change(
+            fn=compare_actual_vs_predicted,
+            inputs=[compare_picker, compare_season_picker],
+            outputs=[compare_plot, compare_caption],
+        )
+        demo.load(
+            fn=compare_actual_vs_predicted,
+            inputs=[compare_picker, compare_season_picker],
+            outputs=[compare_plot, compare_caption],
+        )
 
     with gr.Tab("Career Trend"):
         gr.Markdown("Search a player ID (e.g. `bondsba01`, `griffke02`, `rodrial01`) to see how their salary tracked their on-field performance across their career.")
@@ -573,4 +659,5 @@ if __name__ == "__main__":
         server_port=port,
         theme=gr.themes.Base(primary_hue="blue"),
         css=CUSTOM_CSS,
+        share =True
     )

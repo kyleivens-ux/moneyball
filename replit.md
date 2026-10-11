@@ -18,11 +18,12 @@ linear regression model.
 ## App structure
 
 - `app.py` — the whole Gradio app (single file), three tabs:
-  1. **Predict Salary** — pick a real player-season or set your own stat sliders,
+  1. **Predict Salary** — pick a player ID and season or set your own stat sliders,
      get a projected salary + a confidence band derived from the model's actual
      residual spread on historical data (R² ≈ 0.61).
   2. **Model Accuracy Check** — compares the model's prediction against a real
-     player's actual signed salary for any historical season.
+     player's actual signed salary for any historical season; choose a player ID
+     first to filter the available seasons.
   3. **Career Trend** — salary vs. slugging percentage over a player's career.
 
 ## Running it
